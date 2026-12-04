@@ -50,6 +50,19 @@ class AiDefaultsSeeder extends Seeder
         );
         ProviderPresets::ensureDefaultModels($openai);
 
+        // Gemini queda listo para pegar la key (sin asignaciones: el producto decide qué usos le da).
+        $gemini = AiProvider::firstOrCreate(
+            ['key' => 'gemini'],
+            [
+                'name'     => 'Google Gemini',
+                'type'     => 'openai-compatible',
+                'base_url' => ProviderPresets::GEMINI_BASE_URL,
+                'api_key'  => null,
+                'active'   => true,
+            ],
+        );
+        ProviderPresets::ensureDefaultModels($gemini);
+
         // MiniMax-M3.1-Flash es multimodal (texto + visión) vía el mismo endpoint
         // OpenAI-compatible, así que cubre chat/assistant/vision.
         $assignments = [

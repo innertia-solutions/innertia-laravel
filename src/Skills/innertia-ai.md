@@ -61,11 +61,13 @@ Ai::usageReport('2026-11-01', '2026-11-30', $tenantId)->summary();   // ver docs
 ## Embeddings
 
 Contrato `Innertia\Ai\Embeddings\EmbeddingProvider` (`embedDocuments`, `embedQuery`, `dimension`). Adaptadores por `type` del provider:
-- `minimax` / `openai-compatible` → `MiniMaxEmbeddingProvider` (`POST /embeddings {model,texts,type}` → `{vectors}`)
-- `openai` → `OpenAiEmbeddingProvider` (`{model,input}` → `{data[].embedding}`)
+- MiniMax (key `minimax` o base_url de minimax) → `MiniMaxEmbeddingProvider` (`POST /embeddings {model,texts,type}` → `{vectors}`)
+- `openai` y cualquier otro `openai-compatible` (Gemini, Together, Ollama…) → `OpenAiEmbeddingProvider` (`{model,input,dimensions}` → `{data[].embedding}`). Pide `dimensions` = dimensión de la colección (salvo `text-embedding-ada-*`), así un modelo de 3072 dims (Gemini) cabe en la columna de 1536; manda lotes de 100 y reintenta 429/5xx.
 - `fake` → `FakeEmbeddingProvider` (determinista, sin red — dev/tests)
 
 `Ai::embedder($collectionKey)` elige el adaptador por el proveedor de la colección (o el uso `embedding`) y lo dimensiona según la colección.
+
+**Cambiar de proveedor o modelo de embeddings** deja la búsqueda ciega (vectores de modelos distintos no se comparan): apuntar la colección al nuevo proveedor y correr `php artisan innertia:ai:reembed [--collection=] [--batch=50] [--wait=65]`, que recalcula el vector de cada fragmento sin tocar texto ni metadata y espera la cuota por minuto (429) de las capas gratuitas.
 
 ## Transcripción (audio → texto)
 
@@ -139,8 +141,9 @@ Route::post('/mcp/question-bank', QuestionBankServer::class)
 ```bash
 innertia:ai:install [--path=] [--force]   # genera la migración (guard: AiFeature::isActive())
 innertia:ai:seed                          # siembra defaults (idempotente)
+innertia:ai:reembed [--collection=] [--batch=50] [--wait=65]   # re-embebe los fragmentos con el embedder actual
 ```
 
 ## Modelos por defecto por proveedor (`ProviderPresets`)
 
-`Innertia\Ai\ProviderPresets::ensureDefaultModels($provider)` registra los modelos que trae cada tipo (idempotente): `openai` → `text-embedding-3-small` (embedding, 1536 dim = columna del RAG) + `whisper-1` / `gpt-4o-transcribe` (transcripción); `minimax` → MiniMax-M3.1-Flash / M3 (chat+visión) + `asr-1.0` (transcripción). Llamarlo al crear un proveedor desde la UI. El seeder deja **OpenAI como embedding por defecto** (asignación + colección `default`); MiniMax para chat/asistente/visión.
+`Innertia\Ai\ProviderPresets::ensureDefaultModels($provider)` registra los modelos que trae cada tipo (idempotente): `openai` → `text-embedding-3-small` (embedding, 1536 dim = columna del RAG) + `whisper-1` / `gpt-4o-transcribe` (transcripción); `minimax` → MiniMax-M3.1-Flash / M3 (chat+visión) + `asr-1.0` (transcripción); `gemini` (key o base_url `generativelanguage.googleapis.com`) → `gemini-3.5-flash` / `-lite` (chat+visión) + `gemini-embedding-2` (embedding). El seeder crea **Google Gemini** (`openai-compatible`, `ProviderPresets::GEMINI_BASE_URL`, sin key ni asignaciones): basta pegar la key en la UI y asignarle usos. Llamarlo al crear un proveedor desde la UI. El seeder deja **OpenAI como embedding por defecto** (asignación + colección `default`); MiniMax para chat/asistente/visión.

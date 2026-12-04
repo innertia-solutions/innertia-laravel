@@ -137,7 +137,8 @@ class AiManager
     /**
      * Devuelve el adaptador de embeddings para una colección RAG (por su key) o,
      * si no se da colección, el del uso global `embedding`. El adaptador concreto
-     * se elige por el `type` del AiProvider (fake|openai|minimax/openai-compatible).
+     * se elige por el `type` del AiProvider: fake | openai y openai-compatible (Gemini…) → `/embeddings` de
+     * OpenAI pidiendo `dimensions` = la dimensión de la colección | MiniMax (key o base_url) → su API propia.
      */
     public function embedder(?string $collectionKey = null): EmbeddingProvider
     {
@@ -157,11 +158,15 @@ class AiManager
         $dim = (int) ($collection?->dimension ?: 1536);
 
         $type = $provider?->type ?? 'fake';
+        // MiniMax has its own embeddings API; any other OpenAI-compatible provider (Gemini, Together,
+        // Ollama…) speaks OpenAI's `/embeddings`.
+        $isMiniMax = $provider && ($provider->key === 'minimax' || str_contains((string) $provider->base_url, 'minimax'));
 
-        return match ($type) {
-            'fake'   => new FakeEmbeddingProvider($dim),
-            'openai' => new OpenAiEmbeddingProvider((string) $provider->api_key, $model, (string) $provider->base_url, $dim),
-            default  => new MiniMaxEmbeddingProvider((string) $provider->api_key, $model, (string) $provider->base_url, $dim),
+        return match (true) {
+            $type === 'fake' => new FakeEmbeddingProvider($dim),
+            $type === 'openai', $type === 'openai-compatible' && ! $isMiniMax
+                => new OpenAiEmbeddingProvider((string) $provider->api_key, $model, (string) $provider->base_url, $dim),
+            default => new MiniMaxEmbeddingProvider((string) $provider->api_key, $model, (string) $provider->base_url, $dim),
         };
     }
 }

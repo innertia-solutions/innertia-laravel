@@ -42,7 +42,11 @@ it('seeds minimax (chat/vision) + openai (embedding default), assignments, defau
     (new AiDefaultsSeeder)->run();
 
     // Provider
-    expect(AiProvider::count())->toBe(2);
+    expect(AiProvider::count())->toBe(3);
+    $gemini = AiProvider::where('key', 'gemini')->first();
+    expect($gemini->type)->toBe('openai-compatible')
+        ->and($gemini->base_url)->toBe('https://generativelanguage.googleapis.com/v1beta/openai')
+        ->and(AiModel::where('provider_id', $gemini->id)->pluck('key')->all())->toBe(['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-embedding-2']);
     $openai = AiProvider::where('key', 'openai')->first();
     expect($openai->type)->toBe('openai')
         ->and(AiModel::where('provider_id', $openai->id)->pluck('key')->all())->toBe(['text-embedding-3-small', 'gpt-4.1', 'whisper-1', 'gpt-4o-transcribe']);
@@ -101,8 +105,12 @@ it('is idempotent', function () {
     (new AiDefaultsSeeder)->run();
     (new AiDefaultsSeeder)->run();
 
-    expect(AiProvider::count())->toBe(2);
-    expect(AiModel::count())->toBe(8);
+    expect(AiProvider::count())->toBe(3);
+    $gemini = AiProvider::where('key', 'gemini')->first();
+    expect($gemini->type)->toBe('openai-compatible')
+        ->and($gemini->base_url)->toBe('https://generativelanguage.googleapis.com/v1beta/openai')
+        ->and(AiModel::where('provider_id', $gemini->id)->pluck('key')->all())->toBe(['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-embedding-2']);
+    expect(AiModel::count())->toBe(11);
     expect(AiAssignment::count())->toBe(4);
     expect(RagCollection::count())->toBe(1);
     expect(McpServer::count())->toBe(1);
