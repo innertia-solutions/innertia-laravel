@@ -43,6 +43,7 @@ class TenantController
                 'twoFactor'     => (bool) ($tenant->configs['features']['twoFactor'] ?? false),
                 'oauth'         => array_values($tenant->configs['oauthProviders'] ?? []),
                 'passkeys'      => \Innertia\Passkeys\Support\PasskeyConfig::enabled(),
+                'flags'         => \Innertia\Features\Features::all((string) $tenant->id),
             ],
             'branding' => [
                 'demo' => $tenant->configs['demo'] ?? null,

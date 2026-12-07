@@ -21,6 +21,7 @@ class StatusController extends Controller
                 'teams'         => \Innertia\Platform\Teams\TeamsFeature::isActive(),
                 'oauth'         => array_values((array) config('innertia.oauth', [])),
                 'passkeys'      => \Innertia\Passkeys\Support\PasskeyConfig::enabled(),
+                'flags'         => \Innertia\Features\Features::all(),
             ],
             'branding' => [
                 'name' => config('app.name'),

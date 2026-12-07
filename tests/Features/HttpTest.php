@@ -43,3 +43,11 @@ it('PUT platform/features/{name} validates and persists', function () {
 
     expect(Features::enabled('reports'))->toBeTrue();
 });
+
+it('/status exposes only the declared flags as booleans', function () {
+    Route::get('status', [\Innertia\App\Http\Controllers\StatusController::class, 'status']);
+    Features::set('reports', true);
+
+    $this->getJson('status')->assertOk()
+        ->assertJsonPath('features.flags', ['reports' => true, 'beta' => true, 'per_tenant' => false]);
+});
