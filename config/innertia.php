@@ -655,6 +655,13 @@ return [
     ],
 
     /*
+    | Feature flags (Innertia\Features). Each product declares its own:
+    |   'tests' => ['label' => '...', 'description' => '...', 'default' => false, 'scope' => 'platform'|'tenant'],
+    | Values live in `settings` (features.<name>) and are toggled from /platform.
+    */
+    'features' => [],
+
+    /*
     |--------------------------------------------------------------------------
     | Passkeys (WebAuthn)
     |--------------------------------------------------------------------------

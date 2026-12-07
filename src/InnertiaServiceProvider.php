@@ -103,6 +103,7 @@ class InnertiaServiceProvider extends ServiceProvider
         $this->app->register(TelemetryServiceProvider::class);
         $this->app->register(PaymentsServiceProvider::class);
         $this->app->register(\Innertia\Passkeys\PasskeysServiceProvider::class);
+        $this->app->register(\Innertia\Features\FeaturesServiceProvider::class);
         $this->app->register(AiServiceProvider::class);
         $this->app->register(\Innertia\Billing\BillingServiceProvider::class);
         $this->app->register(\Innertia\PublicApi\PublicApiServiceProvider::class);
